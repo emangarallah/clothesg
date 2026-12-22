@@ -1278,6 +1278,26 @@ svg{display:block;flex-shrink:0}
   .shop-scroll{padding:14px}
   #prod-grid{gap:14px 12px}
 }
+
+/* Language and appearance controls */
+.utility-controls{display:flex;align-items:center;gap:7px;margin-left:auto;margin-right:10px}
+.utility-controls button{height:31px;min-width:34px;padding:0 10px;border:1px solid var(--line);border-radius:18px;background:var(--panel);color:var(--ink);font-size:11px;font-weight:600;transition:background .2s ease,border-color .2s ease,transform .2s ease}
+.utility-controls button:hover{transform:translateY(-1px);border-color:var(--ink-2)}
+.topbar{gap:8px}
+body.dark-mode{--page:#151515;--panel:#22211f;--tile:#302e2a;--ink:#f4f1eb;--ink-2:#c0bbb2;--mute:#8e8981;--line:#3a3732;--shadow:0 1px 1px rgba(0,0,0,.2),0 10px 30px -18px rgba(0,0,0,.7);color-scheme:dark}
+body.dark-mode .search-wrap,body.dark-mode .mode-toggle,body.dark-mode .rail-btn,body.dark-mode #strip,body.dark-mode .heart-btn,body.dark-mode .try-chip{background:#302e2a;color:var(--ink)}
+body.dark-mode .store-tile.active{background:#3a3732}
+body.dark-mode .tt-side{background:linear-gradient(#514d46,#393630)}
+body.dark-mode .tt-top{background:radial-gradient(ellipse at 50% 38%,#514d46,#37342f 60%,#292723)}
+body.dark-mode .bottom-nav{background:var(--panel)}
+html[dir="rtl"] body{font-family:Tahoma,Arial,sans-serif}
+html[dir="rtl"] .utility-controls{margin-left:0;margin-right:auto}
+html[dir="rtl"] .topbar{direction:rtl}
+html[dir="rtl"] .cat-tabs{direction:rtl}
+html[dir="rtl"] .search-wrap{direction:rtl}
+html[dir="rtl"] .pcard-meta{text-align:right}
+@media(max-width:700px){.utility-controls{gap:4px;margin-right:4px}.utility-controls button{height:29px;padding:0 8px;font-size:10px}.logo{font-size:clamp(17px,5vw,23px)}}
+
 </style>
 </head>
 <body>
@@ -1286,6 +1306,7 @@ svg{display:block;flex-shrink:0}
   <aside id="col-left">
     <div class="topbar">
       <div class="logo">MAISON EDIT</div>
+      <div class="utility-controls" aria-label="Display settings"><button id="language-toggle" type="button" aria-label="Switch language">العربية</button><button id="theme-toggle" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">☾</button></div>
       <button class="burger" id="burger-btn" aria-label="Menu">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
           <path d="M4 7h16M4 12h16M4 17h16"/>
@@ -2483,6 +2504,58 @@ svg{display:block;flex-shrink:0}
     console.error(err);
     toast('Some assets failed to load');
   });
+})();
+</script>
+
+<script>
+(() => {
+  const root=document.documentElement;
+  const langButton=document.getElementById('language-toggle');
+  const themeButton=document.getElementById('theme-toggle');
+  if(!langButton||!themeButton)return;
+  const translations={
+    'Search for products, brands or styles...':'ابحث عن المنتجات أو العلامات أو الأنماط...',
+    'All':'الكل','Tops':'القمصان','Bottoms':'البناطيل','Shoes':'الأحذية',
+    'Shop':'المتجر','Explore':'استكشف','Outfits':'الإطلالات','Saved':'المحفوظات','Profile':'الملف الشخصي',
+    'See all':'عرض الكل','Featured':'مختارات','New arrivals':'وصل حديثاً','No products found':'لم يتم العثور على منتجات',
+    'Try on':'جرّب الإطلالة','Wearing':'ترتديه الآن','Shop the Look':'تسوّق الإطلالة',
+    'Added · view bag':'تمت الإضافة · عرض الحقيبة','Undo':'تراجع','Size':'المقاس',
+    'AI Stylist':'منسّق الأزياء الذكي','3D':'ثلاثي الأبعاد','AR':'الواقع المعزز',
+    'Some assets failed to load':'تعذّر تحميل بعض الصور','Menu':'القائمة','Clear search':'مسح البحث',
+    'Saved items':'العناصر المحفوظة','Recommended':'مقترح لك','Complete the look':'أكمل الإطلالة'
+  };
+  const originals=new Map();
+  function translateNode(node,arabic){
+    if(node.nodeType===Node.TEXT_NODE){
+      const value=node.nodeValue;
+      if(!originals.has(node))originals.set(node,value);
+      const source=originals.get(node).trim();
+      if(!source)return;
+      const translated=translations[source];
+      if(translated)node.nodeValue=arabic?value.replace(source,translated):originals.get(node);
+    }
+  }
+  function applyLanguage(arabic){
+    root.lang=arabic?'ar':'en';root.dir=arabic?'rtl':'ltr';
+    document.querySelectorAll('body *').forEach(el=>{
+      if(el.children.length===0&&el.firstChild)translateNode(el.firstChild,arabic);
+      if(el.tagName==='INPUT'&&el.id==='search')el.placeholder=arabic?'ابحث عن المنتجات أو العلامات أو الأنماط...':'Search for products, brands or styles...';
+      if(el.hasAttribute('aria-label')&&el.getAttribute('aria-label')==='Shop')el.setAttribute('aria-label',arabic?'المتجر':'Shop');
+    });
+    langButton.textContent=arabic?'English':'العربية';
+    langButton.setAttribute('aria-label',arabic?'Switch to English':'التبديل إلى العربية');
+    try{localStorage.setItem('maison-language',arabic?'ar':'en')}catch(e){}
+  }
+  let arabic=false;
+  try{arabic=localStorage.getItem('maison-language')==='ar'}catch(e){}
+  let dark=false;
+  try{dark=localStorage.getItem('maison-theme')==='dark'}catch(e){}
+  function applyTheme(){document.body.classList.toggle('dark-mode',dark);themeButton.textContent=dark?'☀':'☾';themeButton.setAttribute('aria-label',dark?'Switch to light mode':'Switch to dark mode');try{localStorage.setItem('maison-theme',dark?'dark':'light')}catch(e){}}
+  langButton.addEventListener('click',()=>{arabic=!arabic;applyLanguage(arabic)});
+  themeButton.addEventListener('click',()=>{dark=!dark;applyTheme()});
+  applyLanguage(arabic);applyTheme();
+  const observer=new MutationObserver(()=>{if(arabic)document.querySelectorAll('body *').forEach(el=>{if(el.children.length===0&&el.firstChild)translateNode(el.firstChild,true)})});
+  observer.observe(document.body,{childList:true,subtree:true,characterData:true});
 })();
 </script>
 </body>
